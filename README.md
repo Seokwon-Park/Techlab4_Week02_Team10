@@ -1,9 +1,78 @@
-# GAMETECHLAB04 Week02 Team10 Project
+# Techlab4_Week02_Team10 — 엔진 기초 구조와 에디터 (DirectX 11)
 
-## 팀원
+> 크래프톤 정글 게임테크랩 4기 · 2주차 (2026-09-03 ~ 2026-09-10) · 10팀
+
+## 개요
+
+언리얼 엔진의 이름과 구조(`UObject` → `AActor` → `UActorComponent`)를 따라 작은 3D 엔진과 에디터를 처음부터 만들었습니다.
+이번 주의 핵심은 RTTI와 오브젝트 팩토리, 월드·액터·컴포넌트 계층, ImGui 에디터, 기즈모와 피킹입니다.
+
+## 팀
+
+박석원, 권성욱, 황혜진
+
+## 주요 기능
+
+- 직접 만든 RTTI(`UClass`, `IsChildOf`, `Cast`)와 `ObjectFactory`
+- `UWorld` / `AActor` / `USceneComponent` 계층과 `BeginPlay`
+- 큐브·구·평면 프리미티브, 카메라, 그리드
+- ImGui 에디터: 콘솔, 컨트롤 패널, 프로퍼티 패널
+- 레이 피킹, World/Local 기즈모, 선택 외곽선(Outline) 셰이더
+- JSON 씬 저장, 엔진 타이머, 콘솔 로그 매크로
+
+## 내가 맡은 부분
+
+- **엔진 뼈대**: 솔루션 구성, 엔트리 포인트, 기본 타입 재정의, `UWorld`·`EngineTimer`·JSON 연동
+- **오브젝트 시스템**: RTTI, `ObjectFactory`, `AActor`·`UActorComponent`, 타입 캐스트
+- **에디터**: ImGui 서브모듈 연동, 콘솔 로그, 패널 Tick 도입, 선택/기즈모 소유권 정리
+- **기즈모**: 렌더링, World/Local 모드, 항상 앞에 그리기, 조작
+- **렌더링**: 스왑체인 리사이즈, 깊이 수정, Outline 셰이더, 리사이즈 후 피킹 오류 수정
+- **문서**: 엔진 구조 설명서 (`Docs/`의 PDF)
+
+## 구조
+
+```mermaid
+classDiagram
+    UObject <|-- AActor
+    UObject <|-- UActorComponent
+    UActorComponent <|-- USceneComponent
+    USceneComponent <|-- UPrimitiveComponent
+    UPrimitiveComponent <|-- UCubeComponent
+    UPrimitiveComponent <|-- USphereComponent
+    USceneComponent <|-- UCameraComponent
+    AActor <|-- ACameraActor
+    UWorld o-- AActor
+    AActor o-- UActorComponent
+```
+
+```mermaid
+flowchart LR
+    Win["Window / WinMain"] --> Eng[Engine]
+    Eng --> World[UWorld]
+    Eng --> Rend["Renderer<br/>RenderPacket · Shader · Buffer"]
+    Eng --> Ed["EditorUI<br/>Console · Control · Property"]
+    Ed --> Gz["Gizmo · Outline"]
+    Eng --> In[InputSystem]
+```
+
+## 빌드 및 실행
+
+1. 서브모듈을 받습니다: `git submodule update --init --recursive`
+2. Visual Studio 2022에서 `EngineProject.slnx`를 열고 `x64`로 빌드합니다.
+
+## 저장소 이력
+
+이전: [Week01](https://github.com/Seokwon-Park/Techlab4_Week01_Team3) · 다음: [Week03](https://github.com/Seokwon-Park/Techlab4_Week03_Team3)
+
+---
+
+## 협업 규칙 (당시 팀 규약)
+
+
+### 팀원
 박석원 권성욱 황혜진
 
-## 코딩 규약 (Coding Convention)
+### 코딩 규약 (Coding Convention)
 
 ### Upper Camel Case
 - Camel Case : 낙타 모양에서 따온 방법으로 첫 글자는 소문자로 시작, 두 번째 단어부터는 대문자로 표현하는 방식으로 많이 사용합니다.
@@ -32,7 +101,7 @@ class UObject (X)
 - Unity Engine - GameObject, MonoBehaviour
 - CryEngine - Entity
 
-## 1. 브랜치 구조 및 역할
+### 1. 브랜치 구조 및 역할
 
 ### main
 - 실제 최종 빌드 및 배포가 이루어지는 프로덕션 브랜치입니다.
@@ -46,7 +115,7 @@ class UObject (X)
 - 단위 작업(기능 추가, 버그 수정 등)을 위해 일시적으로 생성하는 브랜치입니다.
 - development 브랜치로부터 생성되며, 작업 완료 및 PR 병합 후 삭제합니다.
 
-## 2. 브랜치 명명 규칙 (Branch Naming Convention)
+### 2. 브랜치 명명 규칙 (Branch Naming Convention)
 - 작업 브랜치는 생성 전 반드시 GitHub 이슈를 먼저 등록한 뒤, 해당 이슈 번호를 포함하여 명명합니다.
 - 네이밍 형식: <타입>/#<이슈번호>-<간략한작업내용>
 - 브랜치 예시:
@@ -54,7 +123,7 @@ class UObject (X)
   - 버그 수정: fix/#23-network-disconnect
   - 코드 개선: refactor/#30-player-controller
   - 환경 설정: chore/#5-project-setup
-## 3. Git 커밋 컨벤션 (Conventional Commits 기반)
+### 3. Git 커밋 컨벤션 (Conventional Commits 기반)
 - 커밋 메시지는 제목, 본문, 바닥글 (Footer) 형태로 작성하며, 본문과 바닥글은 선택 사항입니다.
 ```
 <타입>:<제목>
@@ -76,44 +145,44 @@ class UObject (X)
 - 제목 끝에 마침표(.)를 찍지 않습니다.
 - 본문에는 '무엇을', '왜' 변경했는지를 상세히 작성합니다.
 
-## 4. 풀 리퀘스트(Pull Request) 템플릿
+### 4. 풀 리퀘스트(Pull Request) 템플릿
 
 ```
-## 📌 개요
+### 📌 개요
 - 작업 목적 및 변경 사항을 간략히 요약합니다.
 
-## 🔗 관련 이슈
+### 🔗 관련 이슈
 - Closes #이슈번호
 
-## 🛠 주요 변경 사항
+### 🛠 주요 변경 사항
 - 주요 로직 변경점 1
 - 주요 로직 변경점 2
 
-## 📸 스크린샷 / 실행 결과 (선택)
+### 📸 스크린샷 / 실행 결과 (선택)
 - UI 변경 또는 기능 동작을 확인할 수 있는 이미지/GIF
 
-## 🧪 테스트 방법
+### 🧪 테스트 방법
 - [ ] 테스트 케이스 1 통과 여부
 - [ ] 테스트 케이스 2 통과 여부
 
-## 💬 리뷰어에게
+### 💬 리뷰어에게
 - 특별히 확인을 요청하는 부분이나 고려해야 할 사항을 기재합니다.
 ```
-## 5. 이슈(Issue) 템플릿
+### 5. 이슈(Issue) 템플릿
 1. 기능 제안 (.github/ISSUE_TEMPLATE/feature_request.md)
 ```
-## 🚀 기능 설명
+### 🚀 기능 설명
 - 제안하려는 기능에 대해 명확하고 간결하게 설명합니다.
 
-## 🎯 목표 및 필요성
+### 🎯 목표 및 필요성
 - 이 기능이 왜 필요한지와 기대 효과를 작성합니다.
 
-## 📋 세부 작업 항목 (To-Do)
+### 📋 세부 작업 항목 (To-Do)
 - [ ] 구현 작업 1
 - [ ] 구현 작업 2
 - [ ] 테스트 작성
 
-## 💡 대안 및 기타 고려사항
+### 💡 대안 및 기타 고려사항
 - 고려했던 다른 대안이나 추가 참고 자료를 작성합니다.
 ```
 2. 버그 리포트 (.github/ISSUE_TEMPLATE/bug_report.md)
@@ -126,19 +195,19 @@ title: '[FIX] '
 labels: bug
 ---
 
-## 🐛 버그 설명
+### 🐛 버그 설명
 - 발생한 버그에 대해 간략히 설명합니다.
 
-## 🔁 재현 단계
+### 🔁 재현 단계
 1. '...' 페이지로 이동
 2. '....' 버튼 클릭
 3. '....' 에러 발생 확인
 
-## 🖥 예상 동작 vs 실제 동작
+### 🖥 예상 동작 vs 실제 동작
 - **예상 동작**: 정상 동작 설명
 - **실제 동작**: 실제 발생한 오류 상태 설명
 
-## 📋 환경 정보
+### 📋 환경 정보
 - OS: 
 - 브라우저/플랫폼 버전: 
 - 관련 로그/스크린샷:
